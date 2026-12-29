@@ -1,3 +1,9 @@
+# T3 Code Local Only
+
+See [Local Only — installation and release process](LOCAL-ONLY.md).
+
+---
+
 <img src="assets/icon.svg" width="64" height="64" alt="">
 
 # T3 Code DOP
