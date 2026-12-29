@@ -1,4 +1,4 @@
-name: Release T3 Code Local Only for macOS
+name: Release T3 Army for macOS
 on:
   workflow_dispatch:
     inputs:
@@ -64,21 +64,21 @@ jobs:
           ditto -x -k upstream.zip upstream
       - name: Build and package (ad hoc)
         run: |
-          app="$RUNNER_TEMP/T3 Code Local Only.app"
+          app="$RUNNER_TEMP/T3 Army.app"
           python3 scripts/build-freehand.py --original "$RUNNER_TEMP/upstream/T3 Code (Beta).app" \
             --output "$app" --local-only --adhoc --release-version "$VERSION"
           T3_LOCAL_ONLY_APP="$app" python3 -B -m unittest discover -s scripts -p test_local_only.py
           node --test scripts/*.test.mjs scripts/*.test.cjs
           stage="$RUNNER_TEMP/dmg"
           mkdir -p "$stage"
-          ditto "$app" "$stage/T3 Code Local Only.app"
+          ditto "$app" "$stage/T3 Army.app"
           ln -s /Applications "$stage/Applications"
-          hdiutil create -volname "T3 Code Local Only" -srcfolder "$stage" -ov -format UDZO \
+          hdiutil create -volname "T3 Army" -srcfolder "$stage" -ov -format UDZO \
             "$RUNNER_TEMP/T3-Code-Local-Only-$VERSION-arm64.dmg"
       - name: Publish stable release
         run: |
           gh release create "v$VERSION" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft \
-            --title "T3 Code Local Only $VERSION" --notes 'macOS Apple Silicon disk image; ad hoc signed, not notarized. The app downloads and installs new releases automatically.'
+            --title "T3 Army $VERSION" --notes 'macOS Apple Silicon disk image; ad hoc signed, not notarized. The app downloads and installs new releases automatically.'
           gh release upload "v$VERSION" --repo "$GITHUB_REPOSITORY" \
             "$RUNNER_TEMP/T3-Code-Local-Only-$VERSION-arm64.dmg"
           gh release edit "v$VERSION" --repo "$GITHUB_REPOSITORY" --draft=false --latest

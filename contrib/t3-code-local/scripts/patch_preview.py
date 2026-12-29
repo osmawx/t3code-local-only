@@ -1,4 +1,4 @@
-"""Port proven patches to the exact 0.1.18 preview bundle, not a release profile."""
+"""Port proven patches to the exact 0.1.18 preview bundle, with optional stable branding."""
 from pathlib import Path
 
 from patch_preview_chat import CHAT, CHAT_FILES, patch_preview_chat
@@ -24,7 +24,7 @@ PREVIEW_FILES = {
 } | CHAT_FILES
 
 
-def patch_preview(files, replace_once, launch, patch_desktop):
+def patch_preview(files, replace_once, launch, patch_desktop, *, osmaw=False):
     def replace(name, old, new):
         try:
             files[name] = replace_once(files[name], old, new)
@@ -261,6 +261,9 @@ function T3AutoApiRow({environment,onChange,disabled}) {
   })});
 }
 """
+
+    if osmaw:
+        return patch_desktop(files, name_label='T3 Osmaw')
 
     name = 'main.cjs'
     replace(name, 'current: "t3code-v2",\n\t\tlegacy: "T3 Code (Alpha)"',

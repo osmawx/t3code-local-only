@@ -1,4 +1,4 @@
-# T3 Code Local Only
+# T3 Army
 
 See [Local Only — installation and release process](LOCAL-ONLY.md).
 

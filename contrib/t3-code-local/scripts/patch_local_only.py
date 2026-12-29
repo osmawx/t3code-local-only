@@ -2,7 +2,7 @@
 import json
 import re
 
-NAME = 'T3 Code Local Only'
+NAME = 'T3 Army'
 BUNDLE_ID = 'io.github.osmawx.t3code.localonly'
 REPO = 'osmawx/t3code-local-only'
 MAIN = 'main.cjs'

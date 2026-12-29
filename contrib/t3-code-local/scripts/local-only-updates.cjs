@@ -122,7 +122,7 @@ async function validateBundle(path, version) {
 async function installAndRelaunch(newApp, root, { app, dialog }, version) {
   await validateBundle(newApp, version);
   const { response } = await dialog.showMessageBox({
-    type: 'info', title: 'T3 Code Local Only', message: 'Update ready',
+    type: 'info', title: 'T3 Army', message: 'Update ready',
     detail: 'The new version has been downloaded. Restart to install it now?',
     buttons: ['Restart and Install', 'Later'], defaultId: 0, cancelId: 1,
   });
@@ -171,7 +171,7 @@ function start(current, { app, dialog, net }) {
           await rm(dir, { recursive: true, force: true }).catch(() => {});
         }
       } catch (error) {
-        console.error('T3 Code Local Only update check failed:', error);
+        console.error('T3 Army update check failed:', error);
       } finally {
         busy = false;
       }

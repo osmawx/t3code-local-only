@@ -400,8 +400,8 @@ def digest(data):
     return hashlib.sha256(data).hexdigest()
 
 
-def rebuild(archive, output, *, version=None, preview=False, local_only=False):
-    if preview and version is not None and not local_only:
+def rebuild(archive, output, *, version=None, preview=False, local_only=False, osmaw=False):
+    if preview and version is not None and not (local_only or osmaw):
         raise ValueError('The 0.1.18 preview cannot be released.')
     with archive.open('rb') as src:
         first, header_size, _, size = struct.unpack('<4I', src.read(16))
@@ -442,7 +442,9 @@ def rebuild(archive, output, *, version=None, preview=False, local_only=False):
                 files[name] = src.read(entry['size']).decode()
         if preview:
             from patch_preview import patch_preview
-            patched = patch_preview(files, replace_once, FREEHAND_LAUNCH, patch_desktop)
+            patched = patch_preview(files, replace_once, FREEHAND_LAUNCH, patch_desktop, osmaw=osmaw)
+            if osmaw:
+                patch_release(patched, version)
             if local_only:
                 from patch_local_only import patch_local_only
                 patched = patch_local_only(patched, replace_once, version)
@@ -574,10 +576,12 @@ def build_icon(resources, info, staging):
     info.update(CFBundleIconName=icon['CFBundleIconName'], CFBundleIconFile=icon['CFBundleIconFile'])
 
 
-def build(original, destination, init_signing=False, *, adhoc=False, version=None, preview=False, local_only=False):
+def build(original, destination, init_signing=False, *, adhoc=False, version=None, preview=False, local_only=False, osmaw=False):
+    if osmaw and (local_only or not preview or not version):
+        raise ValueError("T3 Osmaw requires its own 0.1.18 stable profile")
     if local_only and (not preview or not version):
         raise ValueError("Local Only requires its pinned 0.1.18 base and release version")
-    if preview and (not adhoc or (version is not None and not local_only)):
+    if preview and (not adhoc or (version is not None and not (local_only or osmaw))):
         raise ValueError('The 0.1.18 preview requires ad hoc signing and no release version.')
     if adhoc and init_signing:
         raise ValueError('Ad hoc signing does not use a signing identity')
@@ -586,7 +590,7 @@ def build(original, destination, init_signing=False, *, adhoc=False, version=Non
         if not adhoc or init_signing:
             raise ValueError('Fork releases use ad hoc signing; pass --adhoc.')
     bundle_id = FORK_BUNDLE_ID if version else ADHOC_BUNDLE_ID if adhoc else BUNDLE_ID
-    if preview:
+    if preview and not osmaw:
         bundle_id = ADHOC_BUNDLE_ID + '.preview'
     if local_only:
         from patch_local_only import BUNDLE_ID as local_bundle, NAME as local_name
@@ -600,20 +604,21 @@ def build(original, destination, init_signing=False, *, adhoc=False, version=Non
         contents = app / 'Contents'
         archive = contents / 'Resources/app.asar'
         updated = archive.with_suffix('.new')
-        integrity = rebuild(archive, updated, version=version, preview=preview, local_only=local_only)
+        integrity = rebuild(archive, updated, version=version, preview=preview, local_only=local_only, osmaw=osmaw)
         updated.replace(archive)
         for script in ('freehand_context.py', 'freehand_fork.py'):
             shutil.copyfile(Path(__file__).with_name(script), archive.parent / script)
         plist = contents / 'Info.plist'
         info = plistlib.loads(plist.read_bytes())
         # Electron resolves its signed helper executables by the original CFBundleName.
-        info.update(CFBundleDisplayName=APP_NAME + (' Preview' if preview else ''), CFBundleIdentifier=bundle_id)
+        info.update(CFBundleDisplayName='T3 Osmaw' if osmaw else APP_NAME + (' Preview' if preview else ''),
+                    CFBundleIdentifier=bundle_id)
         if local_only:
             info['CFBundleDisplayName'] = local_name
         if version:
             info.update(CFBundleShortVersionString=version, CFBundleVersion=version)
             (archive.parent / 'app-update.yml').unlink(missing_ok=True)
-            updater = 'local-only-updates.cjs' if local_only else 'fork-updates.cjs'
+            updater = 'local-only-updates.cjs' if local_only else 'osmaw-updates.cjs' if osmaw else 'fork-updates.cjs'
             shutil.copyfile(Path(__file__).with_name(updater), archive.parent / 'fork-updates.cjs')
         helper = info['CFBundleName'] + ' Helper'
         if not (contents / 'Frameworks' / (helper + '.app') / 'Contents/MacOS' / helper).is_file():
@@ -641,6 +646,7 @@ if __name__ == '__main__':
     parser.add_argument('--original', type=Path, default=ORIGINAL)
     parser.add_argument('--output', type=Path)
     parser.add_argument('--preview', action='store_true', help='Try the incomplete 0.1.18 port without updating the installed app')
+    parser.add_argument('--osmaw', action='store_true')
     parser.add_argument('--local-only', action='store_true')
     parser.add_argument('--release-version', type=release_version)
     signing = parser.add_mutually_exclusive_group()
@@ -652,5 +658,5 @@ if __name__ == '__main__':
     if (args.release_version or args.preview) and not args.output:
         parser.error('Release and preview builds require an explicit --output')
     build(args.original.resolve(), output.absolute(), args.init_signing, adhoc=args.adhoc,
-          version=args.release_version, preview=args.preview or args.local_only, local_only=args.local_only)
+          version=args.release_version, preview=args.preview or args.local_only or args.osmaw, local_only=args.local_only, osmaw=args.osmaw)
     print(output)
