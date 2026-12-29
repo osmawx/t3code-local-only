@@ -9,10 +9,12 @@ MAIN = 'main.cjs'
 POLICY = 'ManagedPolicy-CmejESNf.mjs'
 SERVER = 'server.mjs'
 CLIENT = 'main-Bg2NIYRp.js'
+CONNECTIONS = 'ConnectionsSettings-BpPClUii.js'
+GENERAL = 'SettingsPanels-uGbboyGu.js'
 LABS = '_chat.settings.labs-DSF7ROB5.js'
 SIDEBAR = 'T3ConnectSidebarSignIn-D7lePL1t.js'
 CLOUD = 'hasCloudPublicConfig-Be6ZCwIJ.mjs'
-FILES = {MAIN, POLICY, SERVER, CLIENT, LABS, SIDEBAR, CLOUD, 'package.json'}
+FILES = {MAIN, POLICY, SERVER, CLIENT, CONNECTIONS, GENERAL, LABS, SIDEBAR, CLOUD, 'package.json'}
 
 # Preserve stricter system policy and unrelated organizational settings. Even a
 # local browser is not a supported client: only the desktop's bootstrap may pair.
@@ -84,7 +86,17 @@ def patch_local_only(files, replace_once, version):
     replace(CLIENT, 'ChatSettingsAccessRoute:uSe,', '')
     replace(CLIENT, 'ChatSettingsDevicesRoute:rSe,', '')
     replace(CLIENT, 'ChatLinkedViaEnvironmentIdLinkedEnvironmentIdLinkedThreadIdRoute:mSe', '')
-    replace(LABS, 'checked:v,onCheckedChange:y,"aria-label":x', 'checked:false,disabled:true,"aria-label":x')
+    replace(LABS, 'v=s()?(0,K.jsx)(le,{}):(0,K.jsx)($,{})', 'v=null')
+    replace(CONNECTIONS, 'export{z_ as t}', '''function localOnlyConnections(){return (0,Q.jsxs)('section',{
+      className:'p-6',children:[(0,Q.jsx)('h2',{className:'text-lg font-medium',children:'Local environment'}),
+      (0,Q.jsx)('p',{className:'text-muted-foreground',children:'This edition runs agents on this computer only.'})]})}
+export{localOnlyConnections as t}''')
+    replace(GENERAL, 'children:[d,y,O,k]', 'children:[d,y,O]')
+    for identifier in ('host-request-notifications', 'guest-links', 'linked-environments', 'remote-environments'):
+        matches = re.findall(r'\{id:`' + identifier + r'`,[^{}]*?\},', files[CLIENT])
+        if len(matches) != 1:
+            raise ValueError(f'Unexpected settings search entry: {identifier}')
+        replace(CLIENT, matches[0], '')
     files[SIDEBAR] = 'export function T3ConnectSidebarAvatar(){return null} export function T3ConnectSidebarSignIn(){return null}\n'
     package = json.loads(files['package.json'])
     package.update(version=version, buildVersion=version)
